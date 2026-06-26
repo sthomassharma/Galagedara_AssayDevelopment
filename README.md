@@ -1,1 +1,1 @@
-# Galagedara_AssayDevelopment
+This folder contains all final data and analysis used in the manuscript: Galagedara, N. N., Dalha, A.I., Searight, J., da Silva, E. T., Richards, J. K., Thomas-Sharma, S., Doyle, V.P. Development of assays to differentiate and quantify three Cercosproa species causing Cercosproa leaf blight on soybean. Submitted to Plant Disease.
