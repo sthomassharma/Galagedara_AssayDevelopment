@@ -1,0 +1,770 @@
+---
+title: "Development of assays to differentiate and quantify three Cercospora species causing Cercospora leaf blight on soybean (Rcode for manuscript submitted to Plant Disease)"
+author: "Sara Thomas-Sharma"
+date: "2025-02-03"
+output: 
+  html_document: 
+    number_sections: yes
+    theme: readable
+    toc: TRUE
+    toc_float: TRUE
+---
+
+```{r setup, include=FALSE}
+# All necessary packages are assumed to be installed. 
+#Loading necessary packages 
+library('tidyverse')
+library("ggplot2")
+library ("ggpubr")#To add regression equation to plots
+library('scales')# to access break formatting functions
+```
+
+```{r, include=FALSE}
+# get working directory
+getwd()
+
+#code for write.csv needs to be modified to to the working directory and has been commented
+```
+
+This version of the document is streamlined to include results in the manuscript (and does not include all exploratory analysis)
+
+# Reading data for testing Chanda et al (2014) assay
+Description of columns are as follows:
+Isolate: DMCC (Doyle Mycology Culture Collection) number of isolate;
+Species: One fo three species Cercospora kikuchii, Cercospora cf. flagellaris, Cercosproa cf. sigesbeckieae; 
+PCR_plane_num:Rows with same number were run together
+PCR_Run: One of three runs;
+DNA_conc: Nanodrop concentrations (ng/ul);
+CT_value: CT values obtained;
+Avg_techreps: CT values averaged over technical replicates;
+Avg_PCRruns: CT values averaged over PCR runs
+
+```{r}
+Chanda_assay<-read_csv(file = 'AshokChandaprobedata_mod-Abdul.csv', na=c(".", "NA")) 
+view(Chanda_assay)
+
+#Summarizing across replicates and PCR runs 
+Chanda_assay_sum<- Chanda_assay %>%  
+  group_by(Species,Isolate)%>%
+  summarise(Num_rep= n(),
+            Avg_conc = mean(DNA_conc, na.rm=TRUE),
+            SD_conc = sd(DNA_conc, na.rm=TRUE),
+            Avg_CTvalue = mean(CT_value, na.rm=TRUE),
+            SD_CTvalue = sd(CT_value, na.rm=TRUE))
+
+Chanda_assay_sum
+
+```
+
+
+# Reading data in for the standard curves and clarifying meaning of column names. 
+Description of columns as follows:
+Species: One fo three species Cercospora kikuchii, Cercospora cf. flagellaris, Cercosproa cf. sigesbeckieae; 
+Assay: Either genomic DNA or spore dilutions;
+SourceFileName: Nelomie's original datafiles used to assemble this data set;
+Isolate: DMCC (Doyle Mycology Culture Collection) number of isolate;
+PCR_Run: One of three runs for the spore samples;
+Replicate: One of three replicates;
+CT_value: Original CT values used;
+used_in_InterIntraAssay_runs: If yes data was used to calculate inter and intra assay variability; 
+type_of_std_curve: Same as Assay column. Used in either genomic or spore standard curves;
+Fold_dil_tested: Serial dilutions tested were 5 for genomic DNA and 6 for spore DNA;
+Conc_ngul_number: Nanodrop concentrations (ng/ul) or spore numbers counted on a haemocytometer;
+Log_Concentration_1000: Log concentrations calculated as log10(conc_ngul*1000) or log10(sporenumber);
+DNA_conc: DNA concentration of spore dilutions measured using Qubit (ng/ul);
+Avg_Cycle_threshold: calculated on excel as the average of 3 technical replicates but listed for each replicate; 
+Avg_CtOftechnicalreps: calculated on excel as the average of 3 technical replicates. With missing values for two of three replicates;   
+Avg_CtacrossPCRruns:calculated on excel as the average of technical replicate in each PCR run. Cant think of a reason why replicate 1 in each PCR run would be linked.
+
+
+```{r}
+#Load data
+Data_StdCurv<-read_csv(file = 'Standard_curve_runs_modSTS_v4NG.csv', na=c(".", "NA")) %>%
+  mutate(Log10_conc=log10(Conc_ngul_number), 
+         CT_value=if_else(CT_value== 40, NA, CT_value), #Since only 40 cylces were run, anything included as 40 should be converted to a missing value since it was undetermined 
+         Detection=if_else(CT_value<= 40, 1, 0)) # Need to determine if setting CT value of 40 here, though specificity breaks above 35 is ok. 
+view(Data_StdCurv)
+
+se <- function(x, na.rm) sd(x)/sqrt(sum(!is.na(x))) # Function to calculate standard error
+
+#Removing all unnecessary columns from dataset before further analysis
+Data_StdCurv2<-Data_StdCurv %>%
+  dplyr::select(Species, Assay, Isolate, PCR_Run, Replicate, CT_value, Fold_dil_tested, Conc_ngul_number,Log_Concentration_1000, DNA_conc,Log10_conc,Detection)
+Data_StdCurv2
+
+#Summarizing across replicates 
+SC_Byisolate<- Data_StdCurv2 %>%  
+  group_by(Assay,Species, Isolate, Fold_dil_tested, Conc_ngul_number, Log10_conc)%>%
+  summarise(Num_rep= n(),
+            Avg_conc=mean(Conc_ngul_number),
+            Avg_CTvalue = mean(CT_value),
+            SD_CTvalue = sd(CT_value))%>%
+  mutate(Avg_Log10 = log10(Avg_conc))
+
+SC_Byisolate
+
+```
+
+# Running standard curves by species and assay type (genomic and spore)
+
+## Cercospora flagellaris
+
+### Standard curves of genomic DNA dilutions
+
+Below are the graphs for genomic DNA of Cercospora flagellaris used in Figure 1, calculation of PCR efficiency, and determination of limit of detection. 
+
+Equation for C. flagellaris genomic DNA concentration: y=26-3.5x
+
+```{r}
+###################################################
+########### Cercospora flagellaris ################
+###################################################
+
+########## Genomic DNA #####################
+
+Cf_genomicDNA<-Data_StdCurv2 %>%
+  filter(Species=="C. flagellaris", Assay=="Genomic_DNA")
+#view(Cf_genomicDNA)
+
+# Using log10 concentrations with the Ct vlaue (technical replicates averaged)
+
+Cf_gen_byisolate <-SC_Byisolate %>%
+  filter(Species=="C. flagellaris", Assay=="Genomic_DNA")
+
+Cf_gDNA_logmodelb<-lm(data= Cf_gen_byisolate, Avg_CTvalue~Avg_Log10)
+summary(Cf_gDNA_logmodelb)
+par(mfrow=c(2,2))
+plot(Cf_gDNA_logmodelb)
+
+Cf_p3b<- ggplot(data= Cf_gen_byisolate, mapping = aes(x=Avg_Log10, y = Avg_CTvalue)) + 
+  geom_point(aes(shape = Isolate, colour = Isolate)) +
+  labs(x = bquote(bold("Log(base 10) of DNA concentration in"~ng/mu*L)), y = "Quantification cycle (Cq value)")+
+  stat_smooth(formula= 'y~x', method = "lm", se=FALSE)+
+  stat_regline_equation(aes(label =  paste(..eq.label.., ..adj.rr.label.., sep = "~~~~")), formula = 'y~x', label.x = -1, label.y = 36, size=5) +# this puts the equation of the line on the graph
+  theme_bw()+
+  theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),
+              axis.title=element_text(size=12,face="bold"),legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12),legend.position=c(0.25,0.25)) 
+plot (Cf_p3b)
+
+# Calculating PCR efficiency 
+slope_Cf_gDNA_logmodelb<- Cf_gDNA_logmodelb$coefficients["Avg_Log10"]
+PCR_eff_Cf_gDNA_logmodelb<-((10^(-1/slope_Cf_gDNA_logmodelb))-1)*100
+PCR_eff_Cf_gDNA_logmodelb
+
+# Calculating detection rate to determine limit of detection 
+Det_Cf_genomicDNA<- Cf_genomicDNA %>%  
+  group_by(Fold_dil_tested)%>%
+  summarise(Avg_DNA_conc=mean(Conc_ngul_number, na.rm = TRUE),
+            SD_DNA_conc=sd(Conc_ngul_number, na.rm = TRUE),
+            Positives=sum(Detection, na.rm = TRUE),
+            Num_rep=n(),
+            Detection_rate=Positives/Num_rep)
+Det_Cf_genomicDNA
+
+#write.csv(Det_Cf_genomicDNA,"C:\\Users\\sthomassharma\\OneDrive - LSU AgCenter\\GraduateStudents\\MyStudents\\Nelomie_PhD\\Data\\Assay_development\\Data_Used_DAVN\\Det_Cf_genomicDNA.csv", row.names = TRUE)
+```
+
+
+### Standard curves of spore dilutions
+
+Below are the graphs for spores of Cercospora flagellaris used in Figure 2, PCR efficiency, and determination of limit of detection. 
+
+Equation for C. flagellaris spore numbers: y=44-3.8x
+
+```{r}
+
+########## Spore concentrations #####################
+
+Cf_sporeDNA<-Data_StdCurv2 %>%
+  filter(Species=="C. flagellaris",Assay=="Spore_DNA")
+#view(Cf_sporeDNA)
+
+# Using log10 concentrations with the Ct vlaue (technical replicates averaged)
+
+Cf_spore_byisolate <-SC_Byisolate %>%
+  filter(Species=="C. flagellaris", Assay=="Spore_DNA")
+
+Cf_sDNA_logmodelb<-lm(data= Cf_spore_byisolate, Avg_CTvalue~Avg_Log10)
+summary(Cf_sDNA_logmodelb)
+par(mfrow=c(2,2))
+plot(Cf_sDNA_logmodelb)
+
+Cf_p3b<- ggplot(data= Cf_spore_byisolate, mapping = aes(x=Avg_Log10, y = Avg_CTvalue)) + 
+  geom_point(aes(shape = Isolate, colour = Isolate)) +
+  labs(x = "Log(base 10) of conidial numbers per mL", y = "Quantification cycle (Cq value)")+
+  stat_smooth(formula= 'y~x', method = "lm", se=FALSE)+
+  stat_regline_equation(aes(label =  paste(..eq.label.., ..adj.rr.label.., sep = "~~~~")), formula = 'y~x', label.x = -1, label.y = 35, size=5) +
+  theme_bw()+
+  theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"), axis.title=element_text(size=12,face="bold"),legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12),legend.position=c(0.25,0.25)) 
+plot (Cf_p3b)
+
+# Calculating PCR efficiency 
+
+slope_Cf_sDNA_logmodelb<- Cf_sDNA_logmodelb$coefficients["Avg_Log10"]
+PCR_eff_Cf_sDNA_logmodelb<-((10^(-1/slope_Cf_sDNA_logmodelb))-1)*100
+PCR_eff_Cf_sDNA_logmodelb
+
+# Calculating detection rate to determine limit of detection 
+Det_Cf_sporeDNA<- Cf_sporeDNA %>%  
+  group_by(Log10_conc)%>%
+  summarise(Avg_DNA_conc=mean(DNA_conc, na.rm = TRUE),
+            SD_DNA_conc=sd(DNA_conc, na.rm = TRUE),
+            Positives=sum(Detection, na.rm = TRUE),
+            Num_rep=n(),
+            Detection_rate=Positives/Num_rep)
+Det_Cf_sporeDNA
+
+#write.csv(Det_Cf_sporeDNA,"C:\\Users\\sthomassharma\\OneDrive - LSU AgCenter\\GraduateStudents\\MyStudents\\Nelomie_PhD\\Data\\Assay_development\\Data_Used_DAVN\\Det_Cf_sporeDNA.csv", row.names = TRUE)
+
+```
+
+## Cercospora sigesbeckiae
+
+### Standard curves of genomic DNA dilutions
+
+Below are the graphs for genomic DNA of Cercosproa sigesbeckiae used in Figure 1, PCR efficiency, and determination of limit of detection. 
+
+Equation for C. sigesbeackiae genomic DNA concentration: y=26-3.3x
+
+```{r}
+###################################################
+########### Cercospora sigesbeckiae ################
+###################################################
+
+########## Genomic DNA #####################
+
+Cs_genomicDNA<-Data_StdCurv2 %>%
+  filter(Species=="C. sigesbeckiae", Assay=="Genomic_DNA")
+#view(Cs_genomicDNA)
+
+# Using log10 concentrations with the Ct vlaue (technical replicates averaged)
+
+Cs_gen_byisolate <-SC_Byisolate %>%
+  filter(Species=="C. sigesbeckiae", Assay=="Genomic_DNA")
+
+Cs_gDNA_logmodelb<-lm(data= Cs_gen_byisolate, Avg_CTvalue~Avg_Log10)
+summary(Cs_gDNA_logmodelb)
+par(mfrow=c(2,2))
+plot(Cs_gDNA_logmodelb)
+
+Cs_p3b<- ggplot(data= Cs_gen_byisolate, mapping = aes(x=Avg_Log10, y = Avg_CTvalue)) + 
+  geom_point(aes(shape = Isolate, colour = Isolate)) +
+  labs(x = bquote(bold("Log(base 10) of DNA concentration in"~ng/mu*L)), y = "Quantification cycle (Cq value)")+
+  stat_smooth(formula= 'y~x', method = "lm", se=FALSE)+
+  stat_regline_equation(aes(label =  paste(..eq.label.., ..adj.rr.label.., sep = "~~~~")), formula = 'y~x', label.x = -1, label.y = 34, size=5) +
+  theme_bw()+
+  theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"), axis.title=element_text(size=12,face="bold"),legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12),legend.position=c(0.25,0.25)) 
+plot (Cs_p3b)
+
+# Calculating PCR efficiency 
+
+slope_Cs_gDNA_logmodelb<- Cs_gDNA_logmodelb$coefficients["Avg_Log10"]
+PCR_eff_Cs_gDNA_logmodelb<-((10^(-1/slope_Cs_gDNA_logmodelb))-1)*100
+PCR_eff_Cs_gDNA_logmodelb
+
+# Calculating detection rate to determine limit of detection 
+Det_Cs_genomicDNA<- Cs_genomicDNA %>%  
+  group_by(Fold_dil_tested)%>%
+  summarise(Avg_DNA_conc=mean(Conc_ngul_number, na.rm = TRUE),
+            SD_DNA_conc=sd(Conc_ngul_number, na.rm = TRUE),
+            Positives=sum(Detection, na.rm = TRUE),
+            Num_rep=n(),
+            Detection_rate=Positives/Num_rep)
+Det_Cs_genomicDNA
+
+#write.csv(Det_Cs_genomicDNA,"C:\\Users\\sthomassharma\\OneDrive - LSU AgCenter\\GraduateStudents\\MyStudents\\Nelomie_PhD\\Data\\Assay_development\\Data_Used_DAVN\\Det_Cs_genomicDNA.csv", row.names = TRUE)
+
+```
+
+
+### Standard curves of spore dilutions
+
+Below are the graphs for spores of Cercospora sigesbeckiae used in Figure 2, PCR efficiency, and determination of limit of detection. 
+
+Equation for C. sigesbeckiae spore numbers: y=44-3.3x
+
+```{r}
+
+########## Spore concentrations #####################
+
+# Using raw concentrations with the Ct vlaue
+Cs_sporeDNA<-Data_StdCurv %>%
+  filter(Species=="C. sigesbeckiae", Assay=="Spore_DNA")
+#view(Cs_sporeDNA)
+
+
+# Using log10 concentrations with the Ct vlaue (technical replicates averaged)
+Cs_spore_byisolate <-SC_Byisolate %>%
+  filter(Species=="C. sigesbeckiae", Assay=="Spore_DNA")
+
+Cs_sDNA_logmodelb<-lm(data= Cs_spore_byisolate, Avg_CTvalue~Avg_Log10)
+summary(Cs_sDNA_logmodelb)
+par(mfrow=c(2,2))
+plot(Cs_sDNA_logmodelb)
+
+Cs_p3b<- ggplot(data= Cs_spore_byisolate, mapping = aes(x=Avg_Log10, y = Avg_CTvalue)) + 
+  geom_point(aes(shape = Isolate, colour = Isolate)) +
+  labs(x = "Log(base 10) of conidial numbers per mL ", y = "Quantification cycle (Cq value)")+
+  stat_smooth(formula= 'y~x', method = "lm", se=FALSE)+
+  stat_regline_equation(aes(label =  paste(..eq.label.., ..adj.rr.label.., sep = "~~~~")), formula = 'y~x', label.x = -1, label.y = 36, size=5) +
+  theme_bw()+
+  theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"), axis.title=element_text(size=12,face="bold"),legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12),legend.position=c(0.25,0.25)) 
+
+plot (Cs_p3b)
+
+# Calculating PCR efficiency 
+
+slope_Cs_sDNA_logmodelb<- Cs_sDNA_logmodelb$coefficients["Avg_Log10"]
+PCR_eff_Cs_sDNA_logmodelb<-((10^(-1/slope_Cs_sDNA_logmodelb))-1)*100
+PCR_eff_Cs_sDNA_logmodelb
+
+# Calculating detection rate to determine limit of detection 
+Det_Cs_sporeDNA<- Cs_sporeDNA %>%  
+  group_by(Log10_conc)%>%
+  summarise(Avg_DNA_conc=mean(DNA_conc, na.rm = TRUE),
+            SD_DNA_conc=sd(DNA_conc, na.rm = TRUE),
+            Positives=sum(Detection, na.rm = TRUE),
+            Num_rep=n(),
+            Detection_rate=Positives/Num_rep)
+Det_Cs_sporeDNA
+
+#write.csv(Det_Cs_sporeDNA,"C:\\Users\\sthomassharma\\OneDrive - LSU AgCenter\\GraduateStudents\\MyStudents\\Nelomie_PhD\\Data\\Assay_development\\Data_Used_DAVN\\Det_Cs_sporeDNA.csv", row.names = TRUE)
+```
+
+
+## Cercospora kikuchii
+
+### Standard curves of genomic DNA dilutions
+
+Below are the graphs for genomic DNA of Cercosproa kikuchii used in Figure 1, PCR efficiency, and determination of limit of detection. 
+
+Equation for C. kikuchii genomic DNA concentration: y=26-3.3x
+
+```{r}
+###################################################
+########### Cercospora kikuchii ################
+###################################################
+
+########## Genomic DNA #####################
+
+# Using raw concentrations with the Ct vlaue
+Ck_genomicDNA<-Data_StdCurv %>%
+  filter(Species=="C. kikuchii", Assay=="Genomic_DNA")
+#view(Ck_genomicDNA)
+
+
+# Using log10 concentrations with the Ct vlaue (technical replicates averaged)
+
+Ck_gen_byisolate <-SC_Byisolate %>%
+  filter(Species=="C. kikuchii", Assay=="Genomic_DNA")
+
+Ck_gDNA_logmodelb<-lm(data= Ck_gen_byisolate, Avg_CTvalue~Avg_Log10)
+summary(Ck_gDNA_logmodelb)
+par(mfrow=c(2,2))
+plot(Ck_gDNA_logmodelb)
+
+Ck_p3b<- ggplot(data= Ck_gen_byisolate, mapping = aes(x=Avg_Log10, y = Avg_CTvalue)) + 
+  geom_point(aes(shape = Isolate, colour = Isolate)) +
+  labs(x = bquote(bold("Log(base 10) of DNA concentration in"~ng/mu*L)), y = "Quantification cycle (Cq value)")+
+  stat_smooth(formula= 'y~x', method = "lm", se=FALSE)+
+  stat_regline_equation(aes(label =  paste(..eq.label.., ..adj.rr.label.., sep = "~~~~")), formula = 'y~x', label.x = -1, label.y = 34, size=5) +
+  theme_bw()+
+   theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"), axis.title=element_text(size=12,face="bold"),legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12),legend.position=c(0.25,0.25)) 
+  
+plot (Ck_p3b)
+
+# Calculating PCR efficiency 
+
+slope_Ck_gDNA_logmodelb<- Ck_gDNA_logmodelb$coefficients["Avg_Log10"]
+PCR_eff_Ck_gDNA_logmodelb<-((10^(-1/slope_Ck_gDNA_logmodelb))-1)*100
+PCR_eff_Ck_gDNA_logmodelb
+
+# Calculating detection rate to determine limit of detection 
+
+Det_Ck_genomicDNA<- Ck_genomicDNA %>%  
+  group_by(Fold_dil_tested)%>%
+  summarise(Avg_DNA_conc=mean(Conc_ngul_number, na.rm = TRUE),
+            SD_DNA_conc=sd(Conc_ngul_number, na.rm = TRUE),
+            Positives=sum(Detection, na.rm = TRUE),
+            Num_rep=n(),
+            Detection_rate=Positives/Num_rep)
+Det_Ck_genomicDNA
+
+#write.csv(Det_Ck_genomicDNA,"C:\\Users\\sthomassharma\\OneDrive - LSU AgCenter\\GraduateStudents\\MyStudents\\Nelomie_PhD\\Data\\Assay_development\\Data_Used_DAVN\\Det_Ck_genomicDNA.csv", row.names = TRUE)
+```
+
+
+### Standard curves of spore dilutions
+
+Below are the graphs for spores of Cercosproa kikuchii used in Figure 2, PCR efficiency, and determination of limit of detection. 
+
+Equation for C. kikuchii spore numbers: y=41-3.1x
+
+```{r}
+
+########## Spore concentrations #####################
+
+# Using raw concentrations with the Ct vlaue
+Ck_sporeDNA<-Data_StdCurv %>%
+  filter(Species=="C. kikuchii", Assay=="Spore_DNA")
+#view(Ck_sporeDNA)
+
+# Using log10 concentrations with the Ct vlaue (technical replicates averaged)
+
+Ck_spore_byisolate <-SC_Byisolate %>%
+  filter(Species=="C. kikuchii", Assay=="Spore_DNA")
+
+Ck_sDNA_logmodelb<-lm(data= Ck_spore_byisolate, Avg_CTvalue~Avg_Log10)
+summary(Ck_sDNA_logmodelb)
+par(mfrow=c(2,2))
+plot(Ck_sDNA_logmodelb)
+
+Ck_p3b<- ggplot(data= Ck_spore_byisolate, mapping = aes(x=Avg_Log10, y = Avg_CTvalue)) + 
+  geom_point(aes(shape = Isolate, colour = Isolate)) +
+  labs(x = "Log(base 10) of conidial numbers per mL ", y = "Quantification cycle (Cq value)")+
+  stat_smooth(formula= 'y~x', method = "lm", se=FALSE)+
+  stat_regline_equation(aes(label =  paste(..eq.label.., ..adj.rr.label.., sep = "~~~~")), formula = 'y~x', label.x = -1, label.y = 34, size=5) +
+  theme_bw()+
+   theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"), axis.title=element_text(size=12,face="bold"),legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12),legend.position=c(0.25,0.25)) 
+
+plot (Ck_p3b)
+
+# Calculating PCR efficiency 
+
+slope_Ck_sDNA_logmodelb<- Ck_sDNA_logmodelb$coefficients["Avg_Log10"]
+PCR_eff_Ck_sDNA_logmodelb<-((10^(-1/slope_Ck_sDNA_logmodelb))-1)*100
+PCR_eff_Ck_sDNA_logmodelb
+
+# Calculating detection rate to determine limit of detection 
+Det_Ck_sporeDNA<- Ck_sporeDNA %>%  
+  group_by(Log10_conc)%>%
+  summarise(Avg_DNA_conc=mean(DNA_conc, na.rm = TRUE),
+            SD_DNA_conc=sd(DNA_conc,na.rm = TRUE),
+            Positives=sum(Detection, na.rm = TRUE),
+            Num_rep=n(),
+            Detection_rate=Positives/Num_rep)
+Det_Ck_sporeDNA
+
+#write.csv(Det_Ck_sporeDNA,"C:\\Users\\sthomassharma\\OneDrive - LSU AgCenter\\GraduateStudents\\MyStudents\\Nelomie_PhD\\Data\\Assay_development\\Data_Used_DAVN\\Det_Ck_sporeDNA.csv", row.names = TRUE)
+```
+
+
+## Calculating spore numbers based on the standard curves generated
+
+Using the standard curve datasets to calculate spore numbers and quantify variation
+
+```{r}
+Cf_StdCv_logspore<- function (CT_value){
+  (CT_value-44)/-3.8
+} 
+
+Cs_StdCv_logspore<- function (CT_value){
+  (CT_value-44)/-3.3
+}
+
+Ck_StdCv_logspore<- function (CT_value){
+  (CT_value-41)/-3.1
+}
+
+Data_StdCurv3<-Data_StdCurv2 %>%
+  mutate (Cal_logspore=
+            ifelse(Species == 'C. flagellaris', Cf_StdCv_logspore(CT_value), ifelse(Species == 'C. sigesbeckiae', Cs_StdCv_logspore(CT_value), ifelse(Species == 'C. kikuchii' , Ck_StdCv_logspore(CT_value), NA))),
+          Cal_Spore_num= 10^Cal_logspore)
+#view (Data_StdCurv3)
+  
+```
+
+## Variation between technical replicates 
+
+Here total variation across CTvalue of technical replicates is plotted, including across multiple PCR plates. Used in Figure 5 A. 
+
+```{r}
+SporeDNA<-Data_StdCurv3 %>%
+  filter(Assay=="Spore_DNA") 
+#view (SporeDNA)
+
+Spore_Intra_CV<- SporeDNA %>%  
+  group_by(Species, Isolate, Fold_dil_tested)%>%
+  summarise(Num_rep= n(), #there are 3 here since each isolate had 3 technical replicates
+            Avg_conc= mean(Conc_ngul_number), 
+            Log_Avg_conc = log10 (Avg_conc),
+            Avg_CTvalue = mean(CT_value),
+            SD_CTvalue = sd(CT_value),
+            CV_CTvalue = (SD_CTvalue/ Avg_CTvalue)*100)
+
+#view(Spore_Intra_CV)
+
+sp_Intracv2<- ggplot(data= Spore_Intra_CV, mapping = aes(x=Log_Avg_conc, y = SD_CTvalue, fill = Isolate)) + 
+  geom_point(aes(colour = Isolate)) +
+  geom_line(aes(colour = Isolate, linetype=Isolate))+
+ scale_linetype_manual(values= c("dashed","solid", "dotdash", "dotted", "longdash", "dashed","solid", "dotdash", "dotted", "longdash", "dashed","solid", "dotdash", "dotted", "longdash"))+
+  facet_wrap(~Species, nrow=3, scales="free_x")+ 
+  labs(x = "Log (base 10) of spore concentration", y = "Standard deviation of Cq value")+
+  theme_bw()+
+ theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),axis.title=element_text(size=12, face="bold"), strip.text = element_text(face="bold", size=rel(1)), legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12))
+
+plot(sp_Intracv2)
+
+```
+
+
+## Variation between biological replicates 
+
+All technical replicates have been averaged for each biological replicate (isolate) and variation of CT_value is plotted. Used in Figure 5B. 
+
+```{r}
+Spore_biorep_CV<- Spore_Intra_CV %>%  # Using Spore_Intra_CV file, since technical replicates have been averaged here
+  group_by(Species, Fold_dil_tested)%>%
+  summarise(Num_rep= n(), #there are 5 since 5 isolates were tested per species 
+            AvgAvg_conc= mean(Avg_conc),
+            Log_AvgAvg_conc = log10 (AvgAvg_conc),
+            AvgAvg_CTvalue = mean(Avg_CTvalue),
+            SD_AvgAvg_CTvalue = sd(Avg_CTvalue),
+            CV_AvgCTvalue = (SD_AvgAvg_CTvalue/ AvgAvg_CTvalue)*100)
+
+#viw(Spore_biorep_CV)
+
+sp_Biocv2<- ggplot(data= Spore_biorep_CV, mapping = aes(x=Log_AvgAvg_conc, y = SD_AvgAvg_CTvalue, fill = Species)) + 
+  geom_point(aes(colour = Species)) +
+  geom_line(aes(colour = Species, linetype=Species))+
+  labs(x = "Log (base 10) of spore concentration", y = "Standard deviation of Cq value")+
+  theme_bw()+
+ theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),axis.title=element_text(size=12, face="bold"), strip.text = element_text(face="bold", size=rel(1)), legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12))
+
+plot(sp_Biocv2)
+
+```
+
+
+## Inter run variation  
+
+Variation between PCR runs for technical replicates and biological replicates. Using spore numbers here as described in MIQE. Used in Figure 6A and Figure 6B.
+
+```{r}
+Sp_inter_tech_CV<- SporeDNA %>%  # Using Spore_Intra_CV file, since technical replicates have been averaged here
+  group_by(Species, Isolate, PCR_Run, Fold_dil_tested)%>%
+  summarise(Num_rep= n(), #there are 3 here since each isolate, run had 3 technical replicates
+            Avg_conc= mean(Conc_ngul_number), 
+            Log_Avg_conc = log10 (Avg_conc),
+            Avg_SporeNum = mean(Cal_Spore_num),
+            SD_SporeNum = sd(Cal_Spore_num),
+            CV_SporeNum = (SD_SporeNum/Avg_SporeNum)*100)
+
+#view(Sp_inter_tech_CV)
+
+Inter_tech_cv2<- ggplot(data= Sp_inter_tech_CV, mapping = aes(x=Log_Avg_conc, y = SD_SporeNum, color = Isolate)) + 
+  geom_point(aes(color = Isolate)) +
+  geom_line(aes(color = Isolate, linetype=Isolate, group=Isolate))+
+  scale_linetype_manual(values= c("dashed","solid", "dotdash", "dotted", "longdash", "dashed","solid", "dotdash", "dotted", "longdash", "dashed","solid", "dotdash", "dotted", "longdash"))+
+  facet_grid(PCR_Run~Species, scales="free_x")+ 
+  labs(x = "Log (base 10) of spore concentration", y = "Standard deviation of spore numbers")+
+  scale_y_continuous(limits=c(0, 5e+05))+
+  theme_bw()+
+   theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),axis.title=element_text(size=12, face="bold"), strip.text = element_text(face="bold", size=rel(1)), legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12))
+
+plot(Inter_tech_cv2)
+
+```
+
+```{r}
+Sp_inter_bio_CV<- Sp_inter_tech_CV %>%  # Using Sp_inter_tech_CV file, since technical replicates have been averaged here
+  group_by(Species, PCR_Run, Fold_dil_tested)%>%
+  summarise(Num_rep= n(), #there are 5 since 5 isolates were tested per species 
+            AvgAvg_conc= mean(Avg_conc),
+            Log_AvgAvg_conc = log10 (AvgAvg_conc),
+            AvgAvg_SporeNum = mean(Avg_SporeNum),
+            SD_AvgAvg_SporeNum = sd(Avg_SporeNum),
+            CV_AvgCTvalue = (SD_AvgAvg_SporeNum/ AvgAvg_SporeNum)*100)
+
+#view(Sp_inter_bio_CV)
+
+Inter_bio_cv2<- ggplot(data= Sp_inter_bio_CV, mapping = aes(x=Log_AvgAvg_conc, y = SD_AvgAvg_SporeNum,  fill = Species)) + 
+  geom_point(aes(colour = Species )) +
+  geom_line(aes(colour = Species, linetype=Species))+
+  facet_wrap(~PCR_Run, scales="free_x")+ 
+  labs(x = "Log10 spore concentration", y = "Standard deviation of spore numbers")+
+  theme_bw()+
+   theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),axis.title=element_text(size=12, face="bold"), strip.text = element_text(face="bold", size=rel(1)), legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12))
+
+plot(Inter_bio_cv2)
+
+```
+
+# Calculating coefficient of variation for genomic assays
+
+## Variation between technical replicates
+
+Since actual concentration varied between isolates, used 'Fold_dil_tested' column for plotting. The concentration of 1x ranged from 45.2 to 17.5 ng/ul. Used in Figure 4 A and B. 
+
+```{r}
+
+GenomicDNA<-Data_StdCurv3 %>%
+  filter(Assay=="Genomic_DNA") 
+#view (GenomicDNA)
+
+Genomic_Intra_CV<- GenomicDNA %>%  
+  group_by(Species, Isolate, Fold_dil_tested)%>%
+  summarise(Num_rep= n(),
+            Avg_conc= mean(Conc_ngul_number), 
+            Log_Avg_conc = log10 (Avg_conc),
+            Avg_CTvalue = mean(CT_value),
+            SD_CTvalue = sd(CT_value),
+            CV_CTvalue = (SD_CTvalue/ Avg_CTvalue)*100)
+
+#view(Genomic_Intra_CV)
+
+gDNA_Intracv2<- ggplot(data= Genomic_Intra_CV, mapping = aes(x=Fold_dil_tested, y = SD_CTvalue, fill = Isolate )) + 
+  geom_point(aes(colour = Isolate )) +
+  geom_line(aes(colour = Isolate, linetype=Isolate, group=Isolate))+
+  scale_linetype_manual(values= c("dashed","solid", "dotdash", "dotted", "longdash", "dashed","solid", "dotdash", "dotted", "longdash", "dashed","solid", "dotdash", "dotted", "longdash"))+
+  facet_wrap(~Species, nrow=3, scales="free_x")+ 
+  scale_x_discrete(limits=c("1x","10x","100x","1000x", "10000x"))+
+  labs(x = "Fold dilutions tested", y = "Standard deviation of Cq value")+
+  theme_bw()+
+  theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),axis.title=element_text(size=12, face="bold"), strip.text = element_text(face="bold", size=rel(1)), legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12))
+
+plot(gDNA_Intracv2)
+
+```
+
+## Variation between biological replicates
+
+This is a measure of cv between biological replicates.The technical replicates have been averaged for each biological replicate. 
+
+```{r}
+
+Genomic_Inter_CV<- Genomic_Intra_CV %>%  
+  group_by(Species,Fold_dil_tested)%>%
+  summarise(Num_rep= n(),
+             AvgAvg_conc= mean(Avg_conc),
+            Log_AvgAvg_conc = log10 (AvgAvg_conc),
+            AvgAvg_CTvalue = mean(Avg_CTvalue),
+            SD_AvgAvg_CTvalue = sd(Avg_CTvalue),
+            CV_AvgCTvalue = (SD_AvgAvg_CTvalue/ AvgAvg_CTvalue)*100)
+
+#view(Genomic_Inter_CV)
+
+gDNA_Intercv2<- ggplot(data= Genomic_Inter_CV, mapping = aes(x=Fold_dil_tested, y = SD_AvgAvg_CTvalue, fill = Species )) + 
+  geom_point(aes(colour = Species )) +
+  geom_line(aes(colour = Species, linetype=Species, group=Species))+
+  scale_x_discrete(limits=c("1x","10x","100x","1000x", "10000x"))+
+  labs(x = "Fold dilutions tested", y = "Standard deviation of Cq value")+
+  theme_bw()+
+ theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),axis.title=element_text(size=12, face="bold"), strip.text = element_text(face="bold", size=rel(1)), legend.title=element_text(face="bold",size=12),legend.text=element_text(size=12))
+
+plot(gDNA_Intercv2)
+
+```
+
+# Specificity of assays. 
+Description of columns as follows:
+Isolate: DMCC (Doyle Mycology Culture Collection) number or other identifier of isolate;
+Species: One of Cercospora kikuchii, Cercospora cf. flagellaris, Cercosproa cf. sigesbeckieae or other fungi tested for specificity 
+PCR_plate: One of plates used to run all samples; 
+PCR_Run: One of three runs for each sample;
+Replicate: One of three replicates;
+DNA_conccentration: ng/ul of DNA measured on a nanodrop;
+CT_FlagAssay: CT value obtained when samples run with C. flagellaris primers and probe 
+Avg_techreps:calculated on excel as the average of 3 technical replicates.Cf,Cs,Ck indicate the species assay.; 
+Avg_PCRruns: calculated on excel as the average of PCR runs. Cf,Cs,Ck indicate the species assay.;
+CT_SigesAssay: CT value obtained when samples run with C. sigesbeckiae primers and probe; 
+CT_KikuAssay: CT value obtained when samples run with C. kikuchii primers and probe 
+
+```{r}
+#Load data
+Assay_specificity<-read_csv(file = 'DatafileTable3_v4.csv', na=c(".", "NA")) 
+ view(Assay_specificity)
+ 
+#Converting data to long format since the CT value is spread across three columns. Deleting the Avg columns. These can #be calculated on R.  
+Assay_specificity2<- Assay_specificity %>%
+ select ( Isolate, Species, PCR_plate_num, PCR_Run, Replicate, DNA_concentration, CT_FlagAssay, CT_SigesAssay, CT_KikuAssay)%>%
+  pivot_longer(
+    cols = starts_with("CT"), 
+    names_to = c(".value","Assay"),
+    names_sep="_",
+    values_to = "CT_value")%>%
+  mutate(Assay = case_when(Assay == "FlagAssay" ~ "C.flagellaris_assay", 
+                           Assay == "KikuAssay" ~ "C.kikuchii_assay", 
+                           Assay == "SigesAssay" ~ "C.sigesbeckiae_assay"))  
+
+view(Assay_specificity2)
+
+Assay_specificity3<- Assay_specificity2 %>%  
+  group_by(Isolate, Species, PCR_plate_num, PCR_Run, Assay)%>%
+  summarise(Num_rep= n(),
+            Avg_conc= mean(DNA_concentration), 
+            SD_conc = sd(DNA_concentration),
+            Avg_CTvalue = mean(CT),
+            SD_CTvalue = sd(CT),
+            Min_CTvalue= min(CT),
+            Max_CTvalue= max(CT),
+            CV_AvgCTvalue = (SD_CTvalue/ Avg_CTvalue)*100)
+
+view(Assay_specificity3)
+
+# Data is provided in manucscript as supplementary material S1
+
+write.csv(Assay_specificity3,"C:\\Users\\sthomassharma\\OneDrive - LSU AgCenter\\GraduateStudents\\MyStudents\\Nelomie_PhD\\Data\\Assay_development\\Data_Used_DAVN\\Assay_specificity3.csv", row.names = TRUE)
+```
+
+## Assay specificity
+
+```{r}
+CLB_isolates<-Assay_specificity3 %>%
+  filter(Species=='C. flagellaris'|Species=='C. sigesbeckiae'|Species=='C. kikuchii')
+view (CLB_isolates)
+
+CLB_conc_CT2<-ggplot(CLB_isolates, aes(x=Avg_conc, y=Avg_CTvalue)) +
+  geom_point(aes(colour = Species, shape=Species))+
+  scale_y_continuous(limits=c(10, 40))+
+  labs(x = bquote(bold("DNA concentrations of isolates"~ng/mu*L)), y = "Quantification cycle (Cq value)")+
+  facet_wrap(~Assay)+
+  theme_bw()+
+  theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),axis.title=element_text(size=12, face="bold"), legend.position="bottom", strip.text = element_text(face="bold", size=rel(1)), legend.title=element_text(face="bold",size=12),legend.text=element_text(size=10.5))
+
+plot(CLB_conc_CT2)
+
+```
+
+
+## Non template control
+
+All were NAs. Not shown in manuscript. 
+
+```{r}
+
+NTC_samples<-Assay_specificity2 %>%
+  filter(Species=='NTC')
+view (NTC_samples)
+
+# all were NA so not plotting 
+
+```
+
+## Non-Cercospora isolates
+
+Not shown in manuscript. 
+
+```{r}
+
+Non_cerc<-Assay_specificity2 %>%
+   filter(!(startsWith(Species, 'C.' )|startsWith(Species, "NTC")))
+#view (Non_cerc)
+
+Non_cerc_1<-ggplot(Non_cerc, aes(x=DNA_concentration, y=CT, colour=Species)) + 
+  geom_point()+
+  scale_y_continuous(limits=c(0, 40))+
+  labs(x = bquote("DNA concentrations of isolates"~ng/mu*L), y = "Quantification cycle (Cq value)")+
+  facet_wrap(~Assay)+
+  theme_bw()+
+  theme(axis.text.x=element_text(size=12, face="bold", color = "black"),axis.text.y= element_text(size=12,  face="bold", color = "black"),axis.title=element_text(size=12, face="bold"))
+
+plot(Non_cerc_1)
+```
+
+### Computational environment
+```{r SessionInfo, eval=TRUE, echo=FALSE, results='markup'}
+R.Version()$version.string
+R.Version()$system
+sessionInfo()
+```

@@ -1,0 +1,154 @@
+Isolate ,Species,PCR_plate_num,PCR_Run,Replicate ,DNA_conc,CT_value,Avg_techreps,Avg_PCRruns
+DMCC_72,C. flagellaris,1,1,1,16.6,.,.,.
+DMCC_72,C. flagellaris,1,1,2,16.6,34.338726,32.188284,.
+DMCC_72,C. flagellaris,1,1,3,16.6,30.037842,.,.
+DMCC_72,C. flagellaris,2,2,1,16.6,30.213883,.,.
+DMCC_72,C. flagellaris,2,2,2,16.6,32.116638,31.85296867,32.60561372
+DMCC_72,C. flagellaris,2,2,3,16.6,33.228385,.,.
+DMCC_72,C. flagellaris,3,3,1,16.6,33.126534,.,.
+DMCC_72,C. flagellaris,3,3,2,16.6,34.424643,33.7755885,.
+DMCC_72,C. flagellaris,3,3,3,16.6,.,.,.
+DMCC_74,C. flagellaris,1,1,1,19.9,30.672562,.,.
+DMCC_74,C. flagellaris,1,1,2,19.9,28.993672,30.17802533,.
+DMCC_74,C. flagellaris,1,1,3,19.9,30.867842,.,.
+DMCC_74,C. flagellaris,2,2,1,19.9,28.144654,.,.
+DMCC_74,C. flagellaris,2,2,2,19.9,29.001374,28.89789733,29.78707922
+DMCC_74,C. flagellaris,2,2,3,19.9,29.547664,.,.
+DMCC_74,C. flagellaris,3,3,1,19.9,30.001673,.,.
+DMCC_74,C. flagellaris,3,3,2,19.9,29.934889,30.285315,.
+DMCC_74,C. flagellaris,3,3,3,19.9,30.919383,.,.
+DMCC_1445,C. flagellaris,1,1,1,3.1,24.016752,.,.
+DMCC_1445,C. flagellaris,1,1,2,3.1,22.895625,22.78667633,.
+DMCC_1445,C. flagellaris,1,1,3,3.1,21.447652,.,.
+DMCC_1445,C. flagellaris,2,2,1,3.1,24.422966,.,.
+DMCC_1445,C. flagellaris,2,2,2,3.1,24.107525,24.21573867,23.07582922
+DMCC_1445,C. flagellaris,2,2,3,3.1,24.116725,.,.
+DMCC_1445,C. flagellaris,3,3,1,3.1,22.612545,.,.
+DMCC_1445,C. flagellaris,3,3,2,3.1,21.056422,22.22507267,.
+DMCC_1445,C. flagellaris,3,3,3,3.1,23.006251,.,.
+DMCC_1658,C. flagellaris,1,1,1,4.48,19.985456,.,.
+DMCC_1658,C. flagellaris,1,1,2,4.48,20.778642,20.586886,.
+DMCC_1658,C. flagellaris,1,1,3,4.48,20.99656,.,.
+DMCC_1658,C. flagellaris,2,2,1,4.48,20.886716,.,.
+DMCC_1658,C. flagellaris,2,2,2,4.48,19.586731,20.16339733,20.10433589
+DMCC_1658,C. flagellaris,2,2,3,4.48,20.016745,.,.
+DMCC_1658,C. flagellaris,3,3,1,4.48,18.685765,.,.
+DMCC_1658,C. flagellaris,3,3,2,4.48,19.995656,19.56272433,.
+DMCC_1658,C. flagellaris,3,3,3,4.48,20.006752,.,.
+DMCC_1359,C. flagellaris,1,1,1,3.5,.,.,.
+DMCC_1359,C. flagellaris,1,1,2,3.5,.,36.558473,.
+DMCC_1359,C. flagellaris,1,1,3,3.5,36.558473,.,.
+DMCC_1359,C. flagellaris,2,2,1,3.5,35.784676,.,.
+DMCC_1359,C. flagellaris,2,2,2,3.5,35.038748,35.411712,35.56395167
+DMCC_1359,C. flagellaris,2,2,3,3.5,.,.,.
+DMCC_1359,C. flagellaris,3,3,1,3.5,33.964766,.,.
+DMCC_1359,C. flagellaris,3,3,2,3.5,35.478574,34.72167,.
+DMCC_1359,C. flagellaris,3,3,3,3.5,.,.,.
+DMCC_2692,C. flagellaris,1,1,1,21.6,.,.,.
+DMCC_2692,C. flagellaris,1,1,2,21.6,.,.,.
+DMCC_2692,C. flagellaris,1,1,3,21.6,.,.,.
+DMCC_2692,C. flagellaris,2,2,1,21.6,.,.,.
+DMCC_2692,C. flagellaris,2,2,2,21.6,.,.,.
+DMCC_2692,C. flagellaris,2,2,3,21.6,.,.,.
+DMCC_2692,C. flagellaris,3,3,1,21.6,.,.,.
+DMCC_2692,C. flagellaris,3,3,2,21.6,.,.,.
+DMCC_2692,C. flagellaris,3,3,3,21.6,.,.,.
+DMCC_1442,C. flagellaris,1,1,1,2.01,20.967836,.,.
+DMCC_1442,C. flagellaris,1,1,2,2.01,21.026735,20.73698233,.
+DMCC_1442,C. flagellaris,1,1,3,2.01,20.216376,.,.
+DMCC_1442,C. flagellaris,2,2,1,2.01,21.103676,.,.
+DMCC_1442,C. flagellaris,2,2,2,2.01,20.118976,20.33681133,21.10012256
+DMCC_1442,C. flagellaris,2,2,3,2.01,19.787782,.,.
+DMCC_1442,C. flagellaris,3,3,1,2.01,21.997267,.,.
+DMCC_1442,C. flagellaris,3,3,2,2.01,22.789678,22.226574,.
+DMCC_1442,C. flagellaris,3,3,3,2.01,21.892777,.,.
+DMCC_1444,C.sigesbeckiae,1,1,1,4.68,.,.,.
+DMCC_1444,C.sigesbeckiae,1,1,2,4.68,.,.,.
+DMCC_1444,C.sigesbeckiae,1,1,3,4.68,.,.,.
+DMCC_1444,C.sigesbeckiae,2,2,1,4.68,.,.,.
+DMCC_1444,C.sigesbeckiae,2,2,2,4.68,.,.,.
+DMCC_1444,C.sigesbeckiae,2,2,3,4.68,.,.,.
+DMCC_1444,C.sigesbeckiae,3,3,1,4.68,.,.,.
+DMCC_1444,C.sigesbeckiae,3,3,2,4.68,.,.,.
+DMCC_1444,C.sigesbeckiae,3,3,3,4.68,.,.,.
+DMCC_1689,C.sigesbeckiae,1,1,1,6.94,.,.,.
+DMCC_1689,C.sigesbeckiae,1,1,2,6.94,.,.,.
+DMCC_1689,C.sigesbeckiae,1,1,3,6.94,.,.,.
+DMCC_1689,C.sigesbeckiae,2,2,1,6.94,.,.,.
+DMCC_1689,C.sigesbeckiae,2,2,2,6.94,.,.,.
+DMCC_1689,C.sigesbeckiae,2,2,3,6.94,.,.,.
+DMCC_1689,C.sigesbeckiae,3,3,1,6.94,.,.,.
+DMCC_1689,C.sigesbeckiae,3,3,2,6.94,.,.,.
+DMCC_1689,C.sigesbeckiae,3,3,3,6.94,.,.,.
+DMCC_1611,C.sigesbeckiae,1,1,1,1.32,.,.,.
+DMCC_1611,C.sigesbeckiae,1,1,2,1.32,.,.,.
+DMCC_1611,C.sigesbeckiae,1,1,3,1.32,.,.,.
+DMCC_1611,C.sigesbeckiae,2,2,1,1.32,.,.,.
+DMCC_1611,C.sigesbeckiae,2,2,2,1.32,.,.,.
+DMCC_1611,C.sigesbeckiae,2,2,3,1.32,.,.,.
+DMCC_1611,C.sigesbeckiae,3,3,1,1.32,.,.,.
+DMCC_1611,C.sigesbeckiae,3,3,2,1.32,.,.,.
+DMCC_1611,C.sigesbeckiae,3,3,3,1.32,.,.,.
+DMCC_1450,C.kikuchii,1,1,1,27.2,.,.,.
+DMCC_1450,C.kikuchii,1,1,2,27.2,.,.,.
+DMCC_1450,C.kikuchii,1,1,3,27.2,.,.,.
+DMCC_1450,C.kikuchii,2,2,1,27.2,.,.,.
+DMCC_1450,C.kikuchii,2,2,2,27.2,.,.,.
+DMCC_1450,C.kikuchii,2,2,3,27.2,.,.,.
+DMCC_1450,C.kikuchii,3,3,1,27.2,.,.,.
+DMCC_1450,C.kikuchii,3,3,2,27.2,.,.,.
+DMCC_1450,C.kikuchii,3,3,3,27.2,.,.,.
+NFW,NTC,1,1,1,.,.,.,.
+NFW,NTC,1,1,2,.,.,.,.
+NFW,NTC,1,1,3,.,.,.,.
+NFW,NTC,2,2,1,.,.,.,.
+NFW,NTC,2,2,2,.,.,.,.
+NFW,NTC,2,2,3,.,.,.,.
+NFW,NTC,3,3,1,.,.,.,.
+NFW,NTC,3,3,2,.,.,.,.
+NFW,NTC,3,3,3,.,.,.,.
+DMCC_1450,C.kikuchii,4,4,1,4.2,29.53,.,.
+DMCC_1450,C.kikuchii,4,4,2,4.2,29.18,29.45666667,.
+DMCC_1450,C.kikuchii,4,4,3,4.2,29.66,.,.
+DMCC_1450,C.kikuchii,5,5,1,4.2,30.12,.,.
+DMCC_1450,C.kikuchii,5,5,2,4.2,29.15,29.635,29.25388889
+DMCC_1450,C.kikuchii,5,5,3,4.2,.,.,.
+DMCC_1450,C.kikuchii,6,6,1,4.2,.,.,.
+DMCC_1450,C.kikuchii,6,6,2,4.2,28.66,28.67,.
+DMCC_1450,C.kikuchii,6,6,3,4.2,28.68,.,.
+DMCC_1562,C.kikuchii,4,4,1,20.7,26.6,.,.
+DMCC_1562,C.kikuchii,4,4,2,20.7,26.7,26.77666667,.
+DMCC_1562,C.kikuchii,4,4,3,20.7,27.03,.,.
+DMCC_1562,C.kikuchii,5,5,1,20.7,27.18,.,.
+DMCC_1562,C.kikuchii,5,5,2,20.7,26.65,26.36,26.27
+DMCC_1562,C.kikuchii,5,5,3,20.7,25.25,.,.
+DMCC_1562,C.kikuchii,6,6,1,20.7,25.32,.,.
+DMCC_1562,C.kikuchii,6,6,2,20.7,26.28,25.67333333,.
+DMCC_1562,C.kikuchii,6,6,3,20.7,25.42,.,.
+DMCC_1566,C.kikuchii,4,4,1,18.8,26.74,.,.
+DMCC_1566,C.kikuchii,4,4,2,18.8,26.69,26.72333333,.
+DMCC_1566,C.kikuchii,4,4,3,18.8,26.74,.,.
+DMCC_1566,C.kikuchii,5,5,1,18.8,27.65,.,.
+DMCC_1566,C.kikuchii,5,5,2,18.8,26.21,26.9,26.32555556
+DMCC_1566,C.kikuchii,5,5,3,18.8,26.84,.,.
+DMCC_1566,C.kikuchii,6,6,1,18.8,25.39,.,.
+DMCC_1566,C.kikuchii,6,6,2,18.8,25.12,25.35333333,.
+DMCC_1566,C.kikuchii,6,6,3,18.8,25.55,.,.
+DMCC_1564,C.kikuchii,4,4,1,8.54,29.23,.,.
+DMCC_1564,C.kikuchii,4,4,2,8.54,29.57,29.48666667,.
+DMCC_1564,C.kikuchii,4,4,3,8.54,29.66,.,.
+DMCC_1564,C.kikuchii,5,5,1,8.54,29.11,.,.
+DMCC_1564,C.kikuchii,5,5,2,8.54,29.43,29.27333333,28.82333333
+DMCC_1564,C.kikuchii,5,5,3,8.54,29.28,.,.
+DMCC_1564,C.kikuchii,6,6,1,8.54,27.78,.,.
+DMCC_1564,C.kikuchii,6,6,2,8.54,27.51,27.71,.
+DMCC_1564,C.kikuchii,6,6,3,8.54,27.84,.,.
+NFW,NTC,4,4,1,.,.,.,.
+NFW,NTC,4,4,2,.,.,.,.
+NFW,NTC,4,4,3,.,.,.,.
+NFW,NTC,5,5,1,.,.,.,.
+NFW,NTC,5,5,2,.,.,.,.
+NFW,NTC,5,5,3,.,.,.,.
+NFW,NTC,6,6,1,.,.,.,.
+NFW,NTC,6,6,2,.,.,.,.
+NFW,NTC,6,6,3,.,.,.,.
